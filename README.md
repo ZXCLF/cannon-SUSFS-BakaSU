@@ -32,6 +32,8 @@
 - `红米Note9 5G-cannon-SUSFS2-boot-v11.img` — 64 MiB 完整 boot 镜像（不裁剪）
 - SHA-256：`cf2a2d5474a825d1cf8957a605570f1107e15aeadcb1182836ef5216cefd87b7`
 
+> 注：GitHub 会把资产文件名里的中文/空格规范化，实际下载到本地的文件名为 `Note9.5G-cannon-SUSFS2-boot-v11.img`（同一个文件，SHA-256 相同）。
+
 ```bat
 fastboot flash boot "红米Note9 5G-cannon-SUSFS2-boot-v11.img"
 fastboot reboot
