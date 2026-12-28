@@ -1,0 +1,5 @@
+out/
+*.log
+*.rej
+*.orig
+.DS_Store

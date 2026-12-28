@@ -1,0 +1,60 @@
+name: publish-v11
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Publish v11 release (bootstrap)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH_URL: https://filebin.net/cannon-susfs-v11-1798453000/cannon-4.14.186-susfs.patch
+          PATCH_SHA256: a64f7a639dfe20c711cab2496cd56595781ca8674debb6b50e77189693ee4d1d
+          BOOT_URL: https://filebin.net/cannon-susfs-v11-1798453000/cannon-susfs2-boot-v11.img
+          BOOT_SHA256: cf2a2d5474a825d1cf8957a605570f1107e15aeadcb1182836ef5216cefd87b7
+        run: |
+          set -euo pipefail
+
+          if gh release view v11 >/dev/null 2>&1; then
+            echo "release v11 already exists, skip"
+            exit 0
+          fi
+
+          # 1) 源码补丁：临时中转站拉取 -> 校验 -> 提交进仓库
+          mkdir -p patches
+          if [ ! -s patches/cannon-4.14.186-susfs.patch ]; then
+            curl -fsSL --retry 5 --retry-delay 5 -o patches/cannon-4.14.186-susfs.patch "$PATCH_URL"
+            echo "$PATCH_SHA256  patches/cannon-4.14.186-susfs.patch" | sha256sum -c -
+          fi
+
+          # 2) 成品 boot 镜像：拉取 -> 校验
+          curl -fsSL --retry 5 --retry-delay 5 -o /tmp/boot.img "$BOOT_URL"
+          echo "$BOOT_SHA256  /tmp/boot.img" | sha256sum -c -
+          cp /tmp/boot.img "/tmp/红米Note9 5G-cannon-SUSFS2-boot-v11.img"
+
+          # 3) 创建 Release 并上传 boot 镜像
+          gh release create v11 \
+            "/tmp/红米Note9 5G-cannon-SUSFS2-boot-v11.img#红米Note9 5G-cannon-SUSFS2-boot-v11.img" \
+            --target main \
+            --title "v11 · 红米 Note 9 5G (cannon) SukiSU-Nova + SUSFS v2.4.0" \
+            --notes-file docs/release-v11.md
+
+          # 4) 把补丁提交进 main（GITHUB_TOKEN 的 push 不会再触发本 workflow）
+          if ! git diff --quiet -- patches/cannon-4.14.186-susfs.patch; then
+            git add patches/cannon-4.14.186-susfs.patch
+          fi
+          if [ -n "$(git status --porcelain -- patches/cannon-4.14.186-susfs.patch)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "patches: add full source patch (cannon 4.14.186 + SukiSU-Nova + SUSFS v2.4.0)"
+            git push origin HEAD:main
+          fi
