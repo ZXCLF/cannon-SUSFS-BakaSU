@@ -1,6 +1,6 @@
 ## 红米 Note 9 5G (cannon) 定制内核 v11
 
-**SukiSU-Nova + SUSFS v2.4.0 · Linux 4.14.186 · 原厂版本串 · WiFi / 蓝牙正常 · 无开机弹窗**
+**SukiSU-Nova + SUSFS v2.4.0 · Linux 4.14.186 · 原厂版本串**
 
 ### 下载
 
