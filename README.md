@@ -1,6 +1,6 @@
-# 红米 Note 9 5G (cannon) 定制内核 · SukiSU-Nova + SUSFS
+# 红米 Note 9 5G (cannon)  · SukiSU-Nova + SUSFS + 刷写驱动
 
-红米 Note 9 5G（M2007J22C，代号 **cannon**，联发科天玑 800U / MT6853）Android 11 定制内核。
+红米 Note 9 5G（M2007J22C，代号 **cannon**，联发科天玑 800U / MT6853）Android 11 内核。
 基于小米开源 `cannon-r-oss`（Linux 4.14.186）改造，集成 **SukiSU-Nova** 与 **SUSFS v2.4.0**。
 
 ## 支持的功能
@@ -27,7 +27,7 @@
 
 成品见 [Releases](https://github.com/wu841756369/cannon-SukiSU-Nova/releases)：
 
-- `红米Note9 5G-cannon-SUSFS2-boot-v11.img` — 64 MiB 完整 boot 镜像（不裁剪）
+- `红米Note9 5G-cannon-SUSFS2-boot-v11.img` — 64 MB 完整 boot 镜像（不裁剪）
 - SHA-256：`cf2a2d5474a825d1cf8957a605570f1107e15aeadcb1182836ef5216cefd87b7`
 
 > 注：GitHub 会把资产文件名里的中文/空格规范化，实际下载到本地的文件名为 `Note9.5G-cannon-SUSFS2-boot-v11.img`（同一个文件，SHA-256 相同）。
