@@ -24,37 +24,36 @@ jobs:
         run: |
           set -euo pipefail
 
-          if gh release view v11 >/dev/null 2>&1; then
-            echo "release v11 already exists, skip"
+          # 0) 补丁已入库 => 收尾完成，直接退出
+          if [ -s patches/cannon-4.14.186-susfs.patch ]; then
+            echo "patch already in repo, nothing to do"
             exit 0
           fi
 
           # 1) 源码补丁：临时中转站拉取 -> 校验 -> 提交进仓库
           mkdir -p patches
-          if [ ! -s patches/cannon-4.14.186-susfs.patch ]; then
-            curl -fsSL --retry 5 --retry-delay 5 -o patches/cannon-4.14.186-susfs.patch "$PATCH_URL"
-            echo "$PATCH_SHA256  patches/cannon-4.14.186-susfs.patch" | sha256sum -c -
+          curl -fsSL --retry 5 --retry-delay 5 -o patches/cannon-4.14.186-susfs.patch "$PATCH_URL"
+          echo "$PATCH_SHA256  patches/cannon-4.14.186-susfs.patch" | sha256sum -c -
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add patches/cannon-4.14.186-susfs.patch
+          git commit -m "patches: add full source patch (cannon 4.14.186 + SukiSU-Nova + SUSFS v2.4.0)"
+          git diff --stat HEAD~1 HEAD
+          git push origin HEAD:main
+
+          # 2) Release 已存在（首次运行已创建）则结束
+          if gh release view v11 >/dev/null 2>&1; then
+            echo "release v11 already exists"
+            exit 0
           fi
 
-          # 2) 成品 boot 镜像：拉取 -> 校验
+          # 3) 成品 boot 镜像：拉取 -> 校验 -> 创建 Release 并上传
           curl -fsSL --retry 5 --retry-delay 5 -o /tmp/boot.img "$BOOT_URL"
           echo "$BOOT_SHA256  /tmp/boot.img" | sha256sum -c -
           cp /tmp/boot.img "/tmp/红米Note9 5G-cannon-SUSFS2-boot-v11.img"
-
-          # 3) 创建 Release 并上传 boot 镜像
           gh release create v11 \
-            "/tmp/红米Note9 5G-cannon-SUSFS2-boot-v11.img#红米Note9 5G-cannon-SUSFS2-boot-v11.img" \
+            "/tmp/红米Note9 5G-cannon-SUSFS2-boot-v11.img" \
             --target main \
             --title "v11 · 红米 Note 9 5G (cannon) SukiSU-Nova + SUSFS v2.4.0" \
             --notes-file docs/release-v11.md
-
-          # 4) 把补丁提交进 main（GITHUB_TOKEN 的 push 不会再触发本 workflow）
-          if ! git diff --quiet -- patches/cannon-4.14.186-susfs.patch; then
-            git add patches/cannon-4.14.186-susfs.patch
-          fi
-          if [ -n "$(git status --porcelain -- patches/cannon-4.14.186-susfs.patch)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "patches: add full source patch (cannon 4.14.186 + SukiSU-Nova + SUSFS v2.4.0)"
-            git push origin HEAD:main
-          fi
