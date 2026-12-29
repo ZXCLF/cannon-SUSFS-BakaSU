@@ -110,3 +110,22 @@ jobs:
           path: |
             kernel/out/arch/arm64/boot/Image.gz
             kernel/out/.config
+
+      - name: Extract BakaSU and SUSFS symbols
+        run: |
+          cd kernel
+          : > ksu_susfs_symbols.txt
+          for f in out/drivers/kernelsu/kernelsu.o out/fs/susfs.o; do
+            if [ -f "$f" ]; then
+              llvm-nm --defined-only "$f" | awk 'NF >= 3 && $3 != "" {print $3}' >> ksu_susfs_symbols.txt
+            fi
+          done
+          sort -u ksu_susfs_symbols.txt -o ksu_susfs_symbols.txt
+          wc -l ksu_susfs_symbols.txt
+          head -20 ksu_susfs_symbols.txt
+
+      - name: Upload symbol list
+        uses: actions/upload-artifact@v4
+        with:
+          name: ksu-susfs-symbols
+          path: kernel/ksu_susfs_symbols.txt
