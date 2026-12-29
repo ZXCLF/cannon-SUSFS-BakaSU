@@ -167,6 +167,13 @@ CONFIG_NETFILTER_XT_SET=y
     避免 systemd 256+ 的 login session / scope stop 挂起
   - 补丁 4–9 主要服务 systemd 260+；只跑 systemd 258/259 时可以少打一些
 
+本仓库/工作流中拆分为：
+
+- `patches/cannon-4.14.186-droidspaces.patch`：必选的 cgroup prefix 修复，
+  任何非 `off` 的 Droidspaces 级别都会应用
+- `patches/cannon-4.14.186-droidspaces-backports.patch`：11 个 backports 补丁
+  + cgroup `frozen 0` 修复，仅 `mandatory+optional+backports` 级别应用
+
 ### 5.4 兼容性注意
 
 - `CONFIG_MODVERSIONS=y` 下，补丁 0004 给 `struct kstat` 加 `mnt_id` 会改变

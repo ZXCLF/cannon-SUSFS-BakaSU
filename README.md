@@ -61,7 +61,7 @@ adb shell su -c 'zcat /proc/config.gz | grep -E "SYSVIPC|IP6_NF_NAT"'
 | 输入项 | 取值 | 默认 | 说明 |
 | --- | --- | --- | --- |
 | `bakasu_susfs` | true / false | true | 是否编译 BakaSU + SUSFS v2.4.0（两者绑定）；关闭后内核不含 root |
-| `droidspaces` | off / mandatory / mandatory+optional / mandatory+optional+backports | mandatory+optional+backports | Droidspaces 配置级别；只有最后一级额外应用 `droidspaces-backports` 与 cgroup 修复 |
+| `droidspaces` | off / mandatory / mandatory+optional / mandatory+optional+backports | mandatory+optional+backports | Droidspaces 支持级别；非 off 级别都会应用必选的 cgroup prefix 补丁，最后一级额外应用 `droidspaces-backports` 与 cgroup `frozen 0` 修复 |
 | `nomount` | true / false | true | 是否内置 NoMount v2.4.1 |
 | `vintf` | true / false | true | 是否隐藏 `CONFIG_SYSVIPC` / `CONFIG_IP6_NF_NAT` 的内嵌配置 |
 
@@ -76,7 +76,8 @@ cannon-SukiSU-Nova/
 ├── LICENSE
 ├── patches/
 │   ├── cannon-4.14.186-base.patch           基础补丁（BakaSU + SUSFS + 设备修复）
-│   ├── cannon-4.14.186-droidspaces.patch    Droidspaces backports + cgroup 修复
+│   ├── cannon-4.14.186-droidspaces.patch    Droidspaces 必选补丁（cgroup prefix）
+│   ├── cannon-4.14.186-droidspaces-backports.patch  Droidspaces backports + cgroup frozen 修复
 │   ├── cannon-4.14.186-vintf.patch          VINTF 内嵌配置隐藏
 │   ├── cannon-4.14.186-susfs-bakasu.patch   全量单文件补丁（本地 setup_source 使用）
 │   └── cannon-4.14.186-susfs.patch          旧 SukiSU 补丁（历史保留）

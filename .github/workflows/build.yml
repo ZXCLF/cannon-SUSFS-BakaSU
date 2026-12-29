@@ -109,11 +109,20 @@ jobs:
             sed -i '/source "drivers\/kernelsu\/Kconfig"/d' kernel/drivers/Kconfig
           fi
 
+      - name: Apply Droidspaces mandatory patch
+        run: |
+          if [ "$DROIDSPACES" != "off" ]; then
+            git -C kernel apply --check ../patches/cannon-4.14.186-droidspaces.patch
+            git -C kernel apply ../patches/cannon-4.14.186-droidspaces.patch
+          else
+            echo "Droidspaces disabled"
+          fi
+
       - name: Apply Droidspaces backports
         run: |
           if [ "$DROIDSPACES" = "mandatory+optional+backports" ]; then
-            git -C kernel apply --check ../patches/cannon-4.14.186-droidspaces.patch
-            git -C kernel apply ../patches/cannon-4.14.186-droidspaces.patch
+            git -C kernel apply --check ../patches/cannon-4.14.186-droidspaces-backports.patch
+            git -C kernel apply ../patches/cannon-4.14.186-droidspaces-backports.patch
           else
             echo "Droidspaces backports disabled (level: $DROIDSPACES)"
           fi
