@@ -117,9 +117,15 @@ jobs:
           : > ksu_susfs_symbols.txt
           for f in out/drivers/kernelsu/kernelsu.o out/fs/susfs.o; do
             if [ -f "$f" ]; then
-              llvm-nm --defined-only "$f" | awk 'NF >= 3 && $3 != "" {print $3}' >> ksu_susfs_symbols.txt
+              llvm-nm --defined-only "$f" |
+                awk 'NF >= 3 && $2 !~ /^[WwVv]$/ && $3 != "" {print $3}' >> ksu_susfs_symbols.txt
             fi
           done
+          if [ -f out/vmlinux ]; then
+            llvm-nm --defined-only out/vmlinux |
+              awk 'NF >= 3 && $2 !~ /^[WwVv]$/ && $3 != "" {print $3}' |
+              grep -E '^(ksu_|susfs_|__ksu_|__susfs_|kernelsu_|__initcall_kmod_kernelsu|__ksymtab_(gpl_)?(ksu_|susfs_)|__kstrtab_(gpl_)?(ksu_|susfs_)|__kcrctab_(gpl_)?(ksu_|susfs_))' >> ksu_susfs_symbols.txt || true
+          fi
           sort -u ksu_susfs_symbols.txt -o ksu_susfs_symbols.txt
           wc -l ksu_susfs_symbols.txt
           head -20 ksu_susfs_symbols.txt
