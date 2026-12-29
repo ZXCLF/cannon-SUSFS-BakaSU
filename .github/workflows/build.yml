@@ -50,6 +50,7 @@ jobs:
             ln -sfn "$src" "$HOME/kbuild/shim/$tool"
           done
           echo "$HOME/kbuild/shim" >> "$GITHUB_PATH"
+          export PATH="$HOME/kbuild/shim:$PATH"
           clang --version
           ld.lld --version
 
