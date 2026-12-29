@@ -5266,6 +5266,16 @@ index 000000000..215587a04
 +/* No module exit is needed becuase it should never be a loadable kernel module */
 +//void __init susfs_exit(void)
 +
+diff --git a/include/firmware/fw_sample.i b/include/firmware/fw_sample.i
+new file mode 100644
+index 000000000..635580ec1
+--- /dev/null
++++ b/include/firmware/fw_sample.i
+@@ -0,0 +1,4 @@
++/* Placeholder for build: replace with the real FocalTech firmware if
++ * request_firmware() cannot provide it on the target device.
++ */
++0x00,
 diff --git a/include/linux/device.h b/include/linux/device.h
 index 1ab043064..6b5f48833 100644
 --- a/include/linux/device.h
