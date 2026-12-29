@@ -22,6 +22,8 @@ jobs:
       XIAOMI_COMMIT: 30fa96c92283939e51c2cf5231d7829bc4c6c66e
       BAKASU_REPO: https://github.com/Baka-SU/BakaSU.git
       BAKASU_COMMIT: 745447ad6bb3feb17175677231374aa186110ea1
+      ANY_KERNEL3_REPO: https://github.com/osm0sis/AnyKernel3.git
+      ANY_KERNEL3_COMMIT: 41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_MAXSIZE: 2G
 
@@ -36,7 +38,7 @@ jobs:
             clang-13 lld-13 llvm-13 \
             gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
             bc bison flex libssl-dev libelf-dev \
-            ccache make gzip python3 git ca-certificates
+            ccache make gzip zip python3 git ca-certificates
 
       - name: Set up clang-13 toolchain shims
         run: |
@@ -135,3 +137,24 @@ jobs:
         with:
           name: ksu-susfs-symbols
           path: kernel/ksu_susfs_symbols.txt
+
+      - name: Package AnyKernel3 zip
+        run: |
+          git clone --depth 1 "$ANY_KERNEL3_REPO" AnyKernel3
+          if ! git -C AnyKernel3 cat-file -e "${ANY_KERNEL3_COMMIT}^{commit}" 2>/dev/null; then
+            git -C AnyKernel3 fetch --depth 1 origin "$ANY_KERNEL3_COMMIT"
+          fi
+          git -C AnyKernel3 checkout --detach "$ANY_KERNEL3_COMMIT"
+          cp configs/anykernel.sh AnyKernel3/anykernel.sh
+          cp kernel/out/arch/arm64/boot/Image.gz AnyKernel3/Image.gz
+          cd AnyKernel3
+          zip -r9 ../cannon-bakasu-AnyKernel3.zip * -x .git README.md '*placeholder'
+          cd ..
+          sha256sum cannon-bakasu-AnyKernel3.zip
+          ls -lh cannon-bakasu-AnyKernel3.zip
+
+      - name: Upload AnyKernel3 zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: cannon-bakasu-AnyKernel3
+          path: cannon-bakasu-AnyKernel3.zip
