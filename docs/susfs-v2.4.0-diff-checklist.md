@@ -37,7 +37,7 @@
 | SPOOF_CMDLINE_OR_BOOTCONFIG | `fs/proc/cmdline.c`（4.14 无 bootconfig） | ✅ 完整 |
 | PRIORITY_UID_FILTER | `block/ioprio.c`、`kernel/sys.c` | ✅ 完整 |
 | HIDE_KSU_SUSFS_SYMBOLS | `scripts/kallsyms.c`、`scripts/link-vmlinux.sh` | ✅ 完整（605 个符号） |
-| ENABLE_LOG | `fs/susfs.c` | ✅ 完整（当前关闭） |
+| ENABLE_LOG | `fs/susfs.c` | ✅ 完整（已开启） |
 
 ## 3. 4.14 适配差异（非缺失，但需回归验证）
 
@@ -53,13 +53,18 @@
 
 ## 4. 后续 checklist
 
-- [ ] **P0** `fs/notify/fdinfo.c`：补 SUS_MOUNT 的 inotify fdinfo 分支（改 `show_fdinfo` 签名传入 `struct file *`，用 `mark->connector` 适配 4.14），回归 `/proc/self/fdinfo/*`
-- [ ] **P0** `mm/memory.c`：在 `__access_remote_vm()` 加 `SUSFS_IS_INODE_SUS_MAP` 读取阻断，回归 `/proc/pid/mem`、ptrace。注意 4.14 的 `vma` 是 `get_user_pages_remote()` 的输出参数、循环开始时未初始化，需先 `vma = find_vma(mm, addr)` 再判断
-- [ ] **P1** `task_mmu.c` 真机回归：`maps`、`smaps`、`smaps_rollup`、`map_files`、`pagemap`
-- [ ] **P1** SUS_MOUNT 回归：`/proc/self/mountinfo`、`mounts`、`vfsstat`、`statfs`、`/proc/pid/fdinfo`
-- [ ] **P2（可选）** SELinux 手动钩子：BakaSU 在 4.14 默认走 `selinux_hide_auto.c`，当前未定义 `KSU_COMPAT_HAS_SUSFS_FEATURE_SELINUX_HIDE`；只有在 auto 回退不满足需求时再补
-- [ ] **P2** 隐藏符号表：当前 605 个名称包含 BakaSU 目标文件里的通用 static 符号，后续可过滤为仅 `ksu_`/`susfs_` 前缀，避免误隐藏内核同名符号
+- [x] **P0** `fs/notify/fdinfo.c`：补 SUS_MOUNT 的 inotify fdinfo 分支（改 `show_fdinfo` 签名传入 `struct file *`，用 `mark->connector` 适配 4.14），回归 `/proc/self/fdinfo/*`
+- [x] **P0** `mm/memory.c`：在 `__access_remote_vm()` 加 `SUSFS_IS_INODE_SUS_MAP` 读取阻断，回归 `/proc/pid/mem`、ptrace。注意 4.14 的 `vma` 是 `get_user_pages_remote()` 的输出参数、循环开始时未初始化，需先 `vma = find_vma(mm, addr)` 再判断
+- [x] **P1** `task_mmu.c` 真机回归：`maps`、`smaps`、`smaps_rollup`、`map_files`、`pagemap`（用户确认功能正常）
+- [x] **P1** SUS_MOUNT 回归：`/proc/self/mountinfo`、`mounts`、`vfsstat`、`statfs`、`/proc/pid/fdinfo`（用户确认功能正常）
+- [x] **P2（不做）** SELinux 手动钩子：BakaSU 在 4.14 默认走 `selinux_hide_auto.c`，且源码注明 4.14- 不能用上游手动钩子；当前未定义 `KSU_COMPAT_HAS_SUSFS_FEATURE_SELINUX_HIDE`，维持 auto 回退
+- [ ] **P2** 隐藏符号表：当前 613 个名称包含 BakaSU 目标文件里的通用 static 符号，后续可过滤为仅 `ksu_`/`susfs_` 前缀，避免误隐藏内核同名符号
 - [ ] **P3** 文档与发布收尾（README、CI pack boot、Release）
+
+## 6. 配置决策
+
+- `CONFIG_KSU_SUSFS_ENABLE_LOG=y`：开启内核 SUSFS 日志支持；编译后默认开启，可用 `ksu_susfs enable_log 0` 在运行时关闭。
+- SELinux 手动钩子不做，保留 BakaSU auto hook。
 
 ## 5. 6.1 / 6.12 差异说明
 
