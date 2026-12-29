@@ -14348,7 +14348,7 @@ index b8c8085d4..f62f7ddb8 100644
 +}
 +EXPORT_SYMBOL(stpcpy);
 diff --git a/scripts/kallsyms.c b/scripts/kallsyms.c
-index b43531899..9f541a5ce 100644
+index b43531899..516bea48b 100644
 --- a/scripts/kallsyms.c
 +++ b/scripts/kallsyms.c
 @@ -72,11 +72,13 @@ unsigned char best_table[256][2];
@@ -14366,13 +14366,14 @@ index b43531899..9f541a5ce 100644
  	exit(1);
  }
  
-@@ -202,6 +204,618 @@ static int symbol_in_range(struct sym_entry *s, struct addr_range *ranges,
+@@ -202,6 +204,627 @@ static int symbol_in_range(struct sym_entry *s, struct addr_range *ranges,
  
  static int symbol_valid(struct sym_entry *s)
  {
 +	/* KernelSU / susfs symbols, will be removed in compile time when the feature is enabled. */
 +		/* Generated from BakaSU kernelsu.o and fs/susfs.o; weak kernel symbols are excluded. */
 +		/* Generated from BakaSU kernelsu.o/fs/susfs.o and final vmlinux; weak symbols excluded. */
++		/* Generated from BakaSU 745447ad kernelsu.o/fs/susfs.o and final vmlinux; weak symbols excluded. */
 +	static const char * const ksu_susfs_prefixes[] = {
 +		"KERNEL_SU_RC",
 +		"LH_SUS_PATH_LOOP",
@@ -14688,9 +14689,6 @@ index b43531899..9f541a5ce 100644
 +		"ksu_resolve_symbol_for_functable_hook",
 +		"ksu_role_is_original",
 +		"ksu_run_in_init_if_possible",
-+		"ksu_security_compute_av_user",
-+		"ksu_security_context_to_sid",
-+		"ksu_security_sid_to_context",
 +		"ksu_selinux_hide_drop_backup_if_unused",
 +		"ksu_selinux_hide_enabled",
 +		"ksu_selinux_hide_exit",
@@ -14698,6 +14696,7 @@ index b43531899..9f541a5ce 100644
 +		"ksu_selinux_hide_handle_second_stage",
 +		"ksu_selinux_hide_init",
 +		"ksu_selinux_hide_keep_backup",
++		"ksu_selinux_hide_prepare",
 +		"ksu_selinux_hide_running",
 +		"ksu_selinux_hide_unhook",
 +		"ksu_selinux_init",
@@ -14803,6 +14802,7 @@ index b43531899..9f541a5ce 100644
 +		"ksu_wrapper_write_iter",
 +		"ksud_execve_key",
 +		"ksud_path",
++		"live_context_matches_backup",
 +		"load_module_rc_once",
 +		"load_module_rc_once.loaded",
 +		"lookup_symbol_variant_cb",
@@ -14816,6 +14816,7 @@ index b43531899..9f541a5ce 100644
 +		"mount_list_lock",
 +		"my_actor",
 +		"my_sel_open_handle_status",
++		"my_sel_read_sidtab_hash_stats",
 +		"my_uname",
 +		"my_write_access",
 +		"my_write_context",
@@ -14831,6 +14832,7 @@ index b43531899..9f541a5ce 100644
 +		"orig_read",
 +		"orig_read_iter",
 +		"orig_sel_open_handle_status",
++		"orig_sel_read_sidtab_hash_stats",
 +		"phys_from_virt",
 +		"policy_generation",
 +		"policy_wait",
@@ -14840,15 +14842,22 @@ index b43531899..9f541a5ce 100644
 +		"read_proxy",
 +		"require_load_policy_perm",
 +		"reset_avc_cache",
++		"resolve_access_context_sid",
 +		"root_groups",
 +		"scan_call_to",
 +		"sdcard_cleanup_dwork",
 +		"sdcard_cleanup_scheduled",
 +		"search_manager",
++		"security_compute_av_user_backup",
++		"security_context_to_sid_backup",
 +		"security_context_to_sid_live",
++		"security_context_to_sid_live_fast",
 +		"security_dump_masked_av_fn",
++		"security_sid_to_context_backup",
++		"security_sidtab_hash_stats_filtered",
 +		"security_validate_transition_fn",
 +		"sel_open_handle_status_slot",
++		"sel_read_sidtab_hash_stats_slot",
 +		"selinux_hide_feature_get",
 +		"selinux_hide_feature_set",
 +		"selinux_hide_handler",
@@ -14985,7 +14994,7 @@ index b43531899..9f541a5ce 100644
  	/* Symbols which vary between passes.  Passes 1 and 2 must have
  	 * identical symbol lists.  The kallsyms_* symbols below are only added
  	 * after pass 1, they would be included in pass 2 when --all-symbols is
-@@ -262,6 +876,14 @@ static int symbol_valid(struct sym_entry *s)
+@@ -262,6 +885,14 @@ static int symbol_valid(struct sym_entry *s)
  			return 0;
  	}
  
@@ -15000,7 +15009,7 @@ index b43531899..9f541a5ce 100644
  	/* Exclude symbols which vary between passes. */
  	for (i = 0; special_symbols[i]; i++)
  		if (strcmp(sym_name, special_symbols[i]) == 0)
-@@ -771,6 +1393,8 @@ int main(int argc, char **argv)
+@@ -771,6 +1402,8 @@ int main(int argc, char **argv)
  		for (i = 1; i < argc; i++) {
  			if(strcmp(argv[i], "--all-symbols") == 0)
  				all_symbols = 1;
