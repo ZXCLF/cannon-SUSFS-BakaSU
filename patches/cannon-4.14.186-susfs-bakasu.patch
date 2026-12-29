@@ -14461,7 +14461,7 @@ index 67f0b27b9..655e51651 100644
  				gup_flags, &page, &vma, NULL);
  		if (ret <= 0) {
 diff --git a/scripts/kallsyms.c b/scripts/kallsyms.c
-index b43531899..516bea48b 100644
+index b43531899..329de45eb 100644
 --- a/scripts/kallsyms.c
 +++ b/scripts/kallsyms.c
 @@ -72,11 +72,13 @@ unsigned char best_table[256][2];
@@ -14479,13 +14479,14 @@ index b43531899..516bea48b 100644
  	exit(1);
  }
  
-@@ -202,6 +204,627 @@ static int symbol_in_range(struct sym_entry *s, struct addr_range *ranges,
+@@ -202,6 +204,633 @@ static int symbol_in_range(struct sym_entry *s, struct addr_range *ranges,
  
  static int symbol_valid(struct sym_entry *s)
  {
 +	/* KernelSU / susfs symbols, will be removed in compile time when the feature is enabled. */
 +		/* Generated from BakaSU kernelsu.o and fs/susfs.o; weak kernel symbols are excluded. */
 +		/* Generated from BakaSU kernelsu.o/fs/susfs.o and final vmlinux; weak symbols excluded. */
++		/* Generated from BakaSU 745447ad kernelsu.o/fs/susfs.o and final vmlinux; weak symbols excluded. */
 +		/* Generated from BakaSU 745447ad kernelsu.o/fs/susfs.o and final vmlinux; weak symbols excluded. */
 +	static const char * const ksu_susfs_prefixes[] = {
 +		"KERNEL_SU_RC",
@@ -14543,6 +14544,7 @@ index b43531899..516bea48b 100644
 +		"check_block",
 +		"context_struct_compute_av_fn",
 +		"context_write",
++		"copy_config_to_buf",
 +		"count",
 +		"default_non_root_profile",
 +		"default_root_profile",
@@ -15005,13 +15007,16 @@ index b43531899..516bea48b 100644
 +		"sus_path_uid_filter_bitmap",
 +		"susfs_add_open_redirect",
 +		"susfs_add_sus_avd_allowed_by_type",
++		"susfs_add_sus_avd_allowed_by_type._rs",
 +		"susfs_add_sus_kstat",
 +		"susfs_add_sus_map",
 +		"susfs_add_sus_path",
 +		"susfs_add_sus_path_loop",
 +		"susfs_add_sus_type",
++		"susfs_add_sus_type._rs",
 +		"susfs_alloc_non_unshare_ksu_vfsmnt",
 +		"susfs_alloc_unshare_ksu_vfsmnt",
++		"susfs_enable_log",
 +		"susfs_extra_works",
 +		"susfs_fake_cmdline_or_bootconfig_seqlock",
 +		"susfs_fake_qstr_name",
@@ -15030,6 +15035,7 @@ index b43531899..516bea48b 100644
 +		"susfs_is_hide_sus_mnts_for_non_su_procs_enabled",
 +		"susfs_is_inode_sus_kstat",
 +		"susfs_is_inode_sus_path",
++		"susfs_is_log_enabled",
 +		"susfs_is_priority_uid_filtered",
 +		"susfs_is_sdcard_android_data_not_decrypted",
 +		"susfs_is_sus_type_rcu",
@@ -15107,7 +15113,7 @@ index b43531899..516bea48b 100644
  	/* Symbols which vary between passes.  Passes 1 and 2 must have
  	 * identical symbol lists.  The kallsyms_* symbols below are only added
  	 * after pass 1, they would be included in pass 2 when --all-symbols is
-@@ -262,6 +885,14 @@ static int symbol_valid(struct sym_entry *s)
+@@ -262,6 +891,14 @@ static int symbol_valid(struct sym_entry *s)
  			return 0;
  	}
  
@@ -15122,7 +15128,7 @@ index b43531899..516bea48b 100644
  	/* Exclude symbols which vary between passes. */
  	for (i = 0; special_symbols[i]; i++)
  		if (strcmp(sym_name, special_symbols[i]) == 0)
-@@ -771,6 +1402,8 @@ int main(int argc, char **argv)
+@@ -771,6 +1408,8 @@ int main(int argc, char **argv)
  		for (i = 1; i < argc; i++) {
  			if(strcmp(argv[i], "--all-symbols") == 0)
  				all_symbols = 1;
