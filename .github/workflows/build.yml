@@ -1,0 +1,111 @@
+name: Build cannon BakaSU kernel
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    env:
+      XIAOMI_REPO: https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git
+      XIAOMI_COMMIT: 30fa96c92283939e51c2cf5231d7829bc4c6c66e
+      BAKASU_REPO: https://github.com/Baka-SU/BakaSU.git
+      BAKASU_COMMIT: 177b01445693d697d8d0bfb03b9a07debbdd9053
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 2G
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang-13 lld-13 llvm-13 \
+            gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
+            bc bison flex libssl-dev libelf-dev \
+            ccache make gzip python3 git ca-certificates
+
+      - name: Set up clang-13 toolchain shims
+        run: |
+          mkdir -p "$HOME/kbuild/shim"
+          for tool in clang ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-strip llvm-readelf; do
+            src="/usr/bin/${tool}-13"
+            if [ ! -x "$src" ]; then
+              echo "missing $src" >&2
+              exit 1
+            fi
+            ln -sfn "$src" "$HOME/kbuild/shim/$tool"
+          done
+          echo "$HOME/kbuild/shim" >> "$GITHUB_PATH"
+          clang --version
+          ld.lld --version
+
+      - name: Clone kernel and BakaSU
+        run: |
+          git clone --depth 1 --branch cannon-r-oss "$XIAOMI_REPO" kernel
+          git -C kernel fetch --depth 1 origin "$XIAOMI_COMMIT"
+          git -C kernel checkout --detach FETCH_HEAD
+
+          git clone --depth 1 --branch main "$BAKASU_REPO" BakaSU
+          if ! git -C BakaSU cat-file -e "${BAKASU_COMMIT}^{commit}" 2>/dev/null; then
+            git -C BakaSU fetch --depth 1 origin "$BAKASU_COMMIT"
+          fi
+          git -C BakaSU checkout --detach "$BAKASU_COMMIT"
+
+          ln -sfn "$GITHUB_WORKSPACE/BakaSU/kernel" kernel/drivers/kernelsu
+
+      - name: Apply BakaSU SUSFS patch
+        run: |
+          git -C kernel apply --check ../patches/cannon-4.14.186-susfs-bakasu.patch
+          git -C kernel apply ../patches/cannon-4.14.186-susfs-bakasu.patch
+
+      - name: Configure kernel
+        run: |
+          cd kernel
+          make O=out ARCH=arm64 cannon_user_defconfig
+          cat ../configs/cannon-susfs.fragment >> out/.config
+          make O=out ARCH=arm64 olddefconfig
+          grep -E '^CONFIG_(KSU|KSU_SUSFS|THREAD_INFO_IN_TASK|LTO_NONE|DEBUG_FS)=' out/.config || true
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            ccache-${{ runner.os }}-
+
+      - name: Build Image.gz
+        run: |
+          cd kernel
+          make -j"$(nproc)" O=out ARCH=arm64 \
+            CC="ccache clang" \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
+            LD=ld.lld STRIP=llvm-strip AS=clang AR=llvm-ar NM=llvm-nm \
+            OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump \
+            CONFIG_NO_ERROR_ON_MISMATCH=y \
+            Image.gz
+          ls -lh out/arch/arm64/boot/Image.gz
+          sha256sum out/arch/arm64/boot/Image.gz
+
+      - name: Upload Image.gz
+        uses: actions/upload-artifact@v4
+        with:
+          name: cannon-bakasu-Image.gz
+          path: |
+            kernel/out/arch/arm64/boot/Image.gz
+            kernel/out/.config
