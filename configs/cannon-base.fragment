@@ -1,0 +1,19 @@
+# 红米 Note 9 5G (cannon) 基础内核配置片段
+# 在 cannon_user_defconfig 之后追加，再执行 olddefconfig
+
+CONFIG_MODVERSIONS=y
+CONFIG_MODULE_FORCE_LOAD=y
+CONFIG_KALLSYMS_ALL=y
+CONFIG_RANDOMIZE_MODULE_REGION_FULL=y
+CONFIG_ZRAM_WRITEBACK=y
+
+# LTO / CFI 关闭（clang-13 下 LTO+CFI 编出的内核无法开机）
+# CONFIG_LTO is not set
+# CONFIG_LTO_CLANG is not set
+CONFIG_LTO_NONE=y
+# CONFIG_CFI is not set
+# CONFIG_CFI_CLANG is not set
+# CONFIG_CFI_CLANG_SHADOW is not set
+
+# VINTF compatibility_matrix 4.14.180 level-5 要求 DEBUG_FS 关闭
+# CONFIG_DEBUG_FS is not set

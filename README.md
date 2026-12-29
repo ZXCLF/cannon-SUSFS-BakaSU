@@ -54,6 +54,19 @@ adb shell su -c 'zcat /proc/config.gz | grep -E "SYSVIPC|IP6_NF_NAT"'
 # 显示 n（实际内核功能仍启用，仅内嵌配置被隐藏以通过 VINTF）
 ```
 
+## 手动触发工作流（可选功能）
+
+在 Actions → `Build cannon BakaSU kernel` → `Run workflow` 中可以选择：
+
+| 输入项 | 取值 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `bakasu_susfs` | true / false | true | 是否编译 BakaSU + SUSFS v2.4.0（两者绑定）；关闭后内核不含 root |
+| `droidspaces` | off / mandatory / mandatory+optional / mandatory+optional+backports | mandatory+optional+backports | Droidspaces 配置级别；只有最后一级额外应用 `droidspaces-backports` 与 cgroup 修复 |
+| `nomount` | true / false | true | 是否内置 NoMount v2.4.1 |
+| `vintf` | true / false | true | 是否隐藏 `CONFIG_SYSVIPC` / `CONFIG_IP6_NF_NAT` 的内嵌配置 |
+
+push 到 `main` 触发时忽略这些输入，始终按默认值（全部启用）构建。
+
 ## 仓库结构
 
 ```
@@ -62,10 +75,19 @@ cannon-SukiSU-Nova/
 ├── README.md
 ├── LICENSE
 ├── patches/
-│   ├── cannon-4.14.186-susfs-bakasu.patch   当前完整补丁（SUSFS + Droidspaces + VINTF）
+│   ├── cannon-4.14.186-base.patch           基础补丁（BakaSU + SUSFS + 设备修复）
+│   ├── cannon-4.14.186-droidspaces.patch    Droidspaces backports + cgroup 修复
+│   ├── cannon-4.14.186-vintf.patch          VINTF 内嵌配置隐藏
+│   ├── cannon-4.14.186-susfs-bakasu.patch   全量单文件补丁（本地 setup_source 使用）
 │   └── cannon-4.14.186-susfs.patch          旧 SukiSU 补丁（历史保留）
 ├── configs/
-│   ├── cannon-susfs.fragment       内核配置片段（SUSFS + NoMount + Droidspaces）
+│   ├── cannon-base.fragment         基础内核配置
+│   ├── cannon-bakasu.fragment       BakaSU + SUSFS 配置
+│   ├── cannon-nomount.fragment      NoMount 配置
+│   ├── droidspaces-mandatory.fragment  Droidspaces 必选配置
+│   ├── droidspaces-optional.fragment   Droidspaces 可选配置
+│   ├── cannon-vintf.fragment        VINTF（IKCONFIG）配置
+│   ├── cannon-susfs.fragment        全量聚合配置（本地 setup_source 使用）
 │   ├── anykernel.sh                AnyKernel3 配置（cannon）
 │   └── cannon_banner.txt           内核版本信息首行
 ├── third_party/
@@ -78,6 +100,7 @@ cannon-SukiSU-Nova/
     ├── ensure_toolchain.sh
     ├── setup_source.sh
     ├── integrate_nomount.sh        接入 NoMount（复制 fs/nomount + Makefile/Kconfig）
+    ├── compose_config.sh           按功能开关组合配置片段
     └── build.sh
 ```
 
@@ -105,7 +128,7 @@ cp "$HOME/cannon-kernel/kernel/out/arch/arm64/boot/Image.gz" AnyKernel3/Image.gz
 (cd AnyKernel3 && zip -r9 ../cannon-bakasu-AnyKernel3.zip * -x .git README.md '*placeholder')
 ```
 
-工作流会自动完成：克隆内核 / BakaSU / AnyKernel3、应用补丁、接入 NoMount、配置、编译、提取符号、打包 AnyKernel3 zip。
+工作流会自动完成：克隆内核 / BakaSU / AnyKernel3、按选项应用补丁、接入 NoMount、组合配置、编译、提取符号、打包 AnyKernel3 zip。
 
 ## 已知限制
 

@@ -1,0 +1,3 @@
+# VINTF 配置隐藏依赖内核内嵌配置（/proc/config.gz）
+CONFIG_IKCONFIG=y
+CONFIG_IKCONFIG_PROC=y

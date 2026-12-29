@@ -2,6 +2,28 @@ name: Build cannon BakaSU kernel
 
 on:
   workflow_dispatch:
+    inputs:
+      bakasu_susfs:
+        description: "启用 BakaSU + SUSFS（两者绑定）"
+        type: boolean
+        default: true
+      droidspaces:
+        description: "Droidspaces 支持级别"
+        type: choice
+        options:
+          - "off"
+          - "mandatory"
+          - "mandatory+optional"
+          - "mandatory+optional+backports"
+        default: "mandatory+optional+backports"
+      nomount:
+        description: "启用 NoMount（built-in）"
+        type: boolean
+        default: true
+      vintf:
+        description: "启用 VINTF 配置隐藏"
+        type: boolean
+        default: true
   push:
     branches:
       - main
@@ -26,6 +48,11 @@ jobs:
       ANY_KERNEL3_COMMIT: 41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_MAXSIZE: 2G
+      # 手动触发时使用输入值；push 触发（非手动）时全部启用，与原先行为一致。
+      ENABLE_BAKASU_SUSFS: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.bakasu_susfs || 'true' }}
+      DROIDSPACES: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.droidspaces || 'mandatory+optional+backports' }}
+      ENABLE_NOMOUNT: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.nomount || 'true' }}
+      ENABLE_VINTF: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.vintf || 'true' }}
 
     steps:
       - name: Checkout repository
@@ -62,28 +89,63 @@ jobs:
           git -C kernel fetch --depth 1 origin "$XIAOMI_COMMIT"
           git -C kernel checkout --detach FETCH_HEAD
 
-          git clone --depth 1 --branch main "$BAKASU_REPO" BakaSU
-          if ! git -C BakaSU cat-file -e "${BAKASU_COMMIT}^{commit}" 2>/dev/null; then
-            git -C BakaSU fetch --depth 1 origin "$BAKASU_COMMIT"
+          if [ "$ENABLE_BAKASU_SUSFS" = "true" ]; then
+            git clone --depth 1 --branch main "$BAKASU_REPO" BakaSU
+            if ! git -C BakaSU cat-file -e "${BAKASU_COMMIT}^{commit}" 2>/dev/null; then
+              git -C BakaSU fetch --depth 1 origin "$BAKASU_COMMIT"
+            fi
+            git -C BakaSU checkout --detach "$BAKASU_COMMIT"
+            ln -sfn "$GITHUB_WORKSPACE/BakaSU/kernel" kernel/drivers/kernelsu
+          else
+            echo "BakaSU + SUSFS disabled"
           fi
-          git -C BakaSU checkout --detach "$BAKASU_COMMIT"
 
-          ln -sfn "$GITHUB_WORKSPACE/BakaSU/kernel" kernel/drivers/kernelsu
-
-      - name: Apply BakaSU SUSFS patch
+      - name: Apply base kernel patch
         run: |
-          git -C kernel apply --check ../patches/cannon-4.14.186-susfs-bakasu.patch
-          git -C kernel apply ../patches/cannon-4.14.186-susfs-bakasu.patch
+          git -C kernel apply --check ../patches/cannon-4.14.186-base.patch
+          git -C kernel apply ../patches/cannon-4.14.186-base.patch
+          if [ "$ENABLE_BAKASU_SUSFS" != "true" ]; then
+            # BakaSU 源码未克隆，移除其 Kconfig 入口；相关钩子均由 CONFIG_KSU / CONFIG_KSU_SUSFS 保护
+            sed -i '/source "drivers\/kernelsu\/Kconfig"/d' kernel/drivers/Kconfig
+          fi
+
+      - name: Apply Droidspaces backports
+        run: |
+          if [ "$DROIDSPACES" = "mandatory+optional+backports" ]; then
+            git -C kernel apply --check ../patches/cannon-4.14.186-droidspaces.patch
+            git -C kernel apply ../patches/cannon-4.14.186-droidspaces.patch
+          else
+            echo "Droidspaces backports disabled (level: $DROIDSPACES)"
+          fi
+
+      - name: Apply VINTF config hide patch
+        run: |
+          if [ "$ENABLE_VINTF" = "true" ]; then
+            git -C kernel apply --check ../patches/cannon-4.14.186-vintf.patch
+            git -C kernel apply ../patches/cannon-4.14.186-vintf.patch
+          else
+            echo "VINTF config hide disabled"
+          fi
 
       - name: Integrate NoMount (built-in)
-        run: bash scripts/integrate_nomount.sh kernel
+        run: |
+          if [ "$ENABLE_NOMOUNT" = "true" ]; then
+            bash scripts/integrate_nomount.sh kernel
+          else
+            echo "NoMount disabled"
+          fi
 
       - name: Configure kernel
         run: |
           cd kernel
           make O=out ARCH=arm64 cannon_user_defconfig
-          cat ../configs/cannon-susfs.fragment >> out/.config
+          opts=(--droidspaces="$DROIDSPACES")
+          if [ "$ENABLE_BAKASU_SUSFS" = "true" ]; then opts+=(--bakasu); else opts+=(--no-bakasu); fi
+          if [ "$ENABLE_NOMOUNT" = "true" ]; then opts+=(--nomount); else opts+=(--no-nomount); fi
+          if [ "$ENABLE_VINTF" = "true" ]; then opts+=(--vintf); else opts+=(--no-vintf); fi
+          bash ../scripts/compose_config.sh "${opts[@]}" >> out/.config
           make O=out ARCH=arm64 olddefconfig
+          echo "Build options: BakaSU+SUSFS=$ENABLE_BAKASU_SUSFS Droidspaces=$DROIDSPACES NoMount=$ENABLE_NOMOUNT VINTF=$ENABLE_VINTF"
           grep -E '^CONFIG_(KSU|KSU_SUSFS|NOMOUNT|THREAD_INFO_IN_TASK|LTO_NONE|DEBUG_FS)=' out/.config || true
 
       - name: Cache ccache

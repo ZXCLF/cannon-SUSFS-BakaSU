@@ -1,0 +1,2 @@
+# NoMount built-in VFS path redirection（源码见 third_party/nomount，v2.4.1）
+CONFIG_NOMOUNT=y

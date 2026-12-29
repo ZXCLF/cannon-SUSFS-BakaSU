@@ -1,0 +1,22 @@
+diff --git a/kernel/Makefile b/kernel/Makefile
+index f1566ea..d7fff83 100644
+--- a/kernel/Makefile
++++ b/kernel/Makefile
+@@ -131,8 +131,16 @@ obj-$(CONFIG_HAS_IOMEM) += memremap.o
+ $(obj)/configs.o: $(obj)/config_data.h
+ 
+ targets += config_data.gz
++# VINTF: the Android compatibility matrix checks the embedded kernel config
++# (/proc/config.gz) and requires SYSVIPC=n and IP6_NF_NAT=n on Android 9-11,
++# while Droidspaces needs them enabled. Spoof only the embedded copy; the
++# running kernel keeps the real options.
++quiet_cmd_ikconfiggz = GZIP    $@
++cmd_ikconfiggz = sed -e 's/^CONFIG_IP6_NF_NAT=y$$/CONFIG_IP6_NF_NAT=n/' \
++		     -e 's/^CONFIG_SYSVIPC=y$$/CONFIG_SYSVIPC=n/' \
++		     $(filter-out FORCE,$^) | gzip -n -f -9 > $@
+ $(obj)/config_data.gz: $(KCONFIG_CONFIG) FORCE
+-	$(call if_changed,gzip)
++	$(call if_changed,ikconfiggz)
+ 
+       filechk_ikconfiggz = (echo "static const char kernel_config_data[] __used = MAGIC_START"; cat $< | scripts/basic/bin2c; echo "MAGIC_END;")
+ targets += config_data.h

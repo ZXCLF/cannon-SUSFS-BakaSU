@@ -1,8 +1,8 @@
-# 红米 Note 9 5G (cannon) 定制内核配置片段
-# 用法（在已打补丁的内核树里）：
-#   make O=out ARCH=arm64 cannon_user_defconfig
-#   cat configs/cannon-susfs.fragment >> out/.config
-#   make O=out ARCH=arm64 olddefconfig
+# 全量配置（BakaSU+SUSFS + Droidspaces 必要/可选/backports + NoMount + VINTF）
+# 由 scripts/compose_config.sh --all 生成；CI 默认与 scripts/setup_source.sh 使用此文件
+
+# 红米 Note 9 5G (cannon) 基础内核配置片段
+# 在 cannon_user_defconfig 之后追加，再执行 olddefconfig
 
 CONFIG_MODVERSIONS=y
 CONFIG_MODULE_FORCE_LOAD=y
@@ -20,8 +20,7 @@ CONFIG_LTO_NONE=y
 
 # VINTF compatibility_matrix 4.14.180 level-5 要求 DEBUG_FS 关闭
 # CONFIG_DEBUG_FS is not set
-
-# BakaSU + SUSFS v2.4.0
+# BakaSU + SUSFS v2.4.0（SUSFS 依赖 BakaSU，两者作为一个开关）
 CONFIG_KSU=y
 CONFIG_KSU_SUSFS=y
 CONFIG_KSU_SUSFS_ENABLE_LOG=y
@@ -34,10 +33,6 @@ CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG=y
 CONFIG_KSU_SUSFS_OPEN_REDIRECT=y
 CONFIG_KSU_SUSFS_SUS_MAP=y
 CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER=y
-
-# NoMount built-in VFS path redirection（源码见 third_party/nomount，v2.4.1）
-CONFIG_NOMOUNT=y
-
 # Droidspaces non-GKI 必选项（4.14）
 # IPC
 CONFIG_SYSVIPC=y
@@ -52,7 +47,6 @@ CONFIG_DEVTMPFS=y
 CONFIG_NF_TABLES=y
 CONFIG_NETFILTER_XT_MATCH_ADDRTYPE=y
 CONFIG_BRIDGE_NETFILTER=y
-
 # Droidspaces 可选项（4.14）
 # CPU / PID / swap 限制
 CONFIG_CFS_BANDWIDTH=y
@@ -75,3 +69,8 @@ CONFIG_IP_SET=y
 CONFIG_IP_SET_HASH_IP=y
 CONFIG_IP_SET_HASH_NET=y
 CONFIG_NETFILTER_XT_SET=y
+# NoMount built-in VFS path redirection（源码见 third_party/nomount，v2.4.1）
+CONFIG_NOMOUNT=y
+# VINTF 配置隐藏依赖内核内嵌配置（/proc/config.gz）
+CONFIG_IKCONFIG=y
+CONFIG_IKCONFIG_PROC=y
