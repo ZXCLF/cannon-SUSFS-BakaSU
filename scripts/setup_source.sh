@@ -20,7 +20,7 @@ XIAOMI_COMMIT="30fa96c92283939e51c2cf5231d7829bc4c6c66e"
 
 BAKASU_REPO="https://github.com/Baka-SU/BakaSU.git"
 BAKASU_BRANCH="main"
-BAKASU_COMMIT="177b01445693d697d8d0bfb03b9a07debbdd9053"
+BAKASU_COMMIT="745447ad6bb3feb17175677231374aa186110ea1"
 
 PATCH="$REPO/patches/cannon-4.14.186-susfs-bakasu.patch"
 FRAGMENT="$REPO/configs/cannon-susfs.fragment"
