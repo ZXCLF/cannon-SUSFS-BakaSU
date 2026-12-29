@@ -11,30 +11,12 @@
 | `cannon-bakasu-AnyKernel3.zip` | AnyKernel3 刷机包（推荐） |
 | `cannon-bakasu-Image.gz` | 内核镜像 |
 
-当前构建（run `52552472660`）SHA-256：
-
-```text
-cannon-bakasu-AnyKernel3.zip  5ed68d5c24bc041174ca675e45718e93599643270f9c42f6bfaf64ae41c8e89b
-cannon-bakasu-Image.gz        7c01fef5b3294cf7f349c26e95a44844ae990f4e42a99611b0a2fcb0d7f99251
-```
-
-用同一 `Image.gz` 打包的 boot 镜像（64 MiB，本地用 `scripts/pack_boot.py` 生成）：
-
-```text
-cannon-SUSFS2-boot-v12-bakasu.img  ef89228bce67ce15b11bf1c29f2898debf17759d8b135f41b45c6cba22e19104
-```
+具体构建的 SHA-256 见对应 Actions 运行页面。
 
 ### 刷入
 
 ```text
 TWRP → Install zip → cannon-bakasu-AnyKernel3.zip
-```
-
-或：
-
-```bat
-fastboot flash boot cannon-SUSFS2-boot-v12-bakasu.img
-fastboot reboot
 ```
 
 开机后安装 BakaSU 管理器 APK 并授权 root。

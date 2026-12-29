@@ -33,27 +33,12 @@
 - `cannon-bakasu-Image.gz` — 内核镜像
 - `ksu-susfs-symbols` — 隐藏符号列表
 
-当前构建（run `52552472660`）校验值：
-
-```text
-cannon-bakasu-AnyKernel3.zip  SHA-256: 5ed68d5c24bc041174ca675e45718e93599643270f9c42f6bfaf64ae41c8e89b
-cannon-bakasu-Image.gz        SHA-256: 7c01fef5b3294cf7f349c26e95a44844ae990f4e42a99611b0a2fcb0d7f99251
-```
-
-> 上传时使用 `archive: false`，工件名即文件名 `cannon-bakasu-AnyKernel3.zip`。
-> 如需 boot.img，可用仓库的 `scripts/pack_boot.py` 配合原厂 `boot.img` 生成。
+> 上传时使用 `archive: false`，工件名即文件名 `cannon-bakasu-AnyKernel3.zip`。具体构建的 SHA-256 见对应 Actions 运行页面。
 
 刷入 AnyKernel3 zip（TWRP → Install zip，或支持 AnyKernel3 的工具）：
 
 ```text
 cannon-bakasu-AnyKernel3.zip
-```
-
-或刷 boot.img：
-
-```bat
-fastboot flash boot cannon-SUSFS2-boot-v12-bakasu.img
-fastboot reboot
 ```
 
 开机后安装 BakaSU 管理器 APK 并授权 root。
@@ -84,12 +69,12 @@ cannon-SukiSU-Nova/
 │   └── cannon_banner.txt           内核版本信息首行
 ├── docs/
 │   ├── release-v12.md
-│   └── susfs-v2.4.0-diff-checklist.md
+│   ├── susfs-v2.4.0-diff-checklist.md
+│   └── porting-guide.md
 └── scripts/
     ├── ensure_toolchain.sh
     ├── setup_source.sh
-    ├── build.sh
-    └── pack_boot.py
+    └── build.sh
 ```
 
 ## 从源码编译
@@ -109,11 +94,11 @@ bash scripts/setup_source.sh "$HOME/cannon-kernel"
 # 3) 编译
 bash scripts/build.sh "$HOME/cannon-kernel/kernel" Image.gz
 
-# 4) 打包（自备 V12.5.9.0.R 线刷包里的原厂 boot.img）
-python3 scripts/pack_boot.py <原厂boot.img> \
-  "$HOME/cannon-kernel/kernel/out/arch/arm64/boot/Image.gz" \
-  cannon-SUSFS2-boot-v12-bakasu.img \
-  configs/cannon_banner.txt
+# 4) 打包 AnyKernel3（可选，本地）
+git clone --depth 1 https://github.com/osm0sis/AnyKernel3.git AnyKernel3
+cp configs/anykernel.sh AnyKernel3/anykernel.sh
+cp "$HOME/cannon-kernel/kernel/out/arch/arm64/boot/Image.gz" AnyKernel3/Image.gz
+(cd AnyKernel3 && zip -r9 ../cannon-bakasu-AnyKernel3.zip * -x .git README.md '*placeholder')
 ```
 
 工作流会自动完成：克隆内核 / BakaSU / AnyKernel3、应用补丁、配置、编译、提取符号、打包 AnyKernel3 zip。
@@ -122,8 +107,11 @@ python3 scripts/pack_boot.py <原厂boot.img> \
 
 - 4.14 的 cgroup v2 没有 CPU controller 和 freezer，容器 CPU 限制需要走 cgroup v1
 - VINTF 隐藏只改内嵌配置（`/proc/config.gz` 显示 `n`），实际功能保留；换其他 ROM 时需按该 ROM 的兼容性矩阵重新检查
-- `pack_boot.py` 不重新签名 AVB，依赖已解锁 Bootloader；AnyKernel3 会保留原 boot 的 AVB 处理
 - 原厂 vendor 模块若引用了因结构变化而 CRC 改变的符号可能无法加载；当前设备已验证 WiFi/蓝牙/相机/TEE 正常
+
+## 移植参考
+
+面向其他 4.x 内核的移植过程、难点与解决方案见 [docs/porting-guide.md](docs/porting-guide.md)。
 
 ## 许可与致谢
 
