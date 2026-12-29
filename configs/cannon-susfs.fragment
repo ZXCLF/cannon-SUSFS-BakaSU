@@ -35,6 +35,9 @@ CONFIG_KSU_SUSFS_OPEN_REDIRECT=y
 CONFIG_KSU_SUSFS_SUS_MAP=y
 CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER=y
 
+# NoMount built-in VFS path redirection（源码见 third_party/nomount，v2.4.1）
+CONFIG_NOMOUNT=y
+
 # Droidspaces non-GKI 必选项（4.14）
 # IPC
 CONFIG_SYSVIPC=y

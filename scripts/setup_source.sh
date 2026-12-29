@@ -59,7 +59,10 @@ else
   echo "[setup] 补丁无法应用：kernel 源码树状态不符"; exit 1
 fi
 
-# 5) 配置: cannon_user_defconfig + 配置片段 -> olddefconfig
+# 5) 接入 NoMount（built-in：fs/nomount + fs/Makefile + fs/Kconfig）
+bash "$REPO/scripts/integrate_nomount.sh" "$WORKDIR/kernel"
+
+# 6) 配置: cannon_user_defconfig + 配置片段 -> olddefconfig
 cd kernel
 make O=out ARCH=arm64 cannon_user_defconfig
 cat "$FRAGMENT" >> out/.config

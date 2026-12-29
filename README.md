@@ -7,6 +7,7 @@
 
 - **root（BakaSU）** — 集成 BakaSU 内核侧（当前 pin 到 dev `745447ad`，含 SELinux hide 修复），刷入后安装 BakaSU 管理器 APK 即可授权 root
 - **SUSFS v2.4.0** — SUS_PATH / SUS_MOUNT / SUS_KSTAT / SUS_MAP / SPOOF_UNAME / SPOOF_CMDLINE_OR_BOOTCONFIG / OPEN_REDIRECT / HIDE_KSU_SUSFS_SYMBOLS / PRIORITY_UID_FILTER；日志支持开启（`ksu_susfs enable_log 0|1`）
+- **NoMount v2.4.1（内置）** — VFS 路径重定向 / 文件注入 / 白名单（whiteout）/ opaque 目录，不产生挂载；内核侧 built-in（`CONFIG_NOMOUNT=y`），用户态直接使用 NoMount 官方 v2.4.1 模块 ZIP
 - **Droidspaces 非 GKI 支持** — 必选与可选内核配置、`droidspaces-backports` 4.14 系列（pidfd、SO_BINDTOIFINDEX、STATX_MNT_ID、faccessat2、close_range、nexthop 等）以及 cgroup `frozen 0` 修复
 - **VINTF 兼容** — 内核内嵌配置中隐藏 `CONFIG_SYSVIPC` 和 `CONFIG_IP6_NF_NAT`（实际功能保留），通过 Android 9/10/11 兼容性矩阵检查
 - **原厂内核版本串** — `uname -r`、`/proc/version` 显示为 `4.14.186-g5ed75200a55e`
@@ -64,9 +65,11 @@ cannon-SukiSU-Nova/
 │   ├── cannon-4.14.186-susfs-bakasu.patch   当前完整补丁（SUSFS + Droidspaces + VINTF）
 │   └── cannon-4.14.186-susfs.patch          旧 SukiSU 补丁（历史保留）
 ├── configs/
-│   ├── cannon-susfs.fragment       内核配置片段（SUSFS + Droidspaces）
+│   ├── cannon-susfs.fragment       内核配置片段（SUSFS + NoMount + Droidspaces）
 │   ├── anykernel.sh                AnyKernel3 配置（cannon）
 │   └── cannon_banner.txt           内核版本信息首行
+├── third_party/
+│   └── nomount/                    NoMount v2.4.1 内核源码（Kconfig/Makefile/nomount.c/.h）
 ├── docs/
 │   ├── release-v12.md
 │   ├── susfs-v2.4.0-diff-checklist.md
@@ -74,6 +77,7 @@ cannon-SukiSU-Nova/
 └── scripts/
     ├── ensure_toolchain.sh
     ├── setup_source.sh
+    ├── integrate_nomount.sh        接入 NoMount（复制 fs/nomount + Makefile/Kconfig）
     └── build.sh
 ```
 
@@ -101,7 +105,7 @@ cp "$HOME/cannon-kernel/kernel/out/arch/arm64/boot/Image.gz" AnyKernel3/Image.gz
 (cd AnyKernel3 && zip -r9 ../cannon-bakasu-AnyKernel3.zip * -x .git README.md '*placeholder')
 ```
 
-工作流会自动完成：克隆内核 / BakaSU / AnyKernel3、应用补丁、配置、编译、提取符号、打包 AnyKernel3 zip。
+工作流会自动完成：克隆内核 / BakaSU / AnyKernel3、应用补丁、接入 NoMount、配置、编译、提取符号、打包 AnyKernel3 zip。
 
 ## 已知限制
 
@@ -117,8 +121,12 @@ cp "$HOME/cannon-kernel/kernel/out/arch/arm64/boot/Image.gz" AnyKernel3/Image.gz
 
 - 内核衍生代码按 GPL-2.0 发布，见 [LICENSE](LICENSE)
 - 内核源码：[MiCode/Xiaomi_Kernel_OpenSource](https://github.com/MiCode/Xiaomi_Kernel_OpenSource)（`cannon-r-oss`）
+- fw_sample.i：[xiaomi-mt6853-devs/android_kernel_xiaomi_cannon](https://github.com/xiaomi-mt6853-devs/android_kernel_xiaomi_cannon)
 - BakaSU：[Baka-SU/BakaSU](https://github.com/Baka-SU/BakaSU)
+- 本仓库上游：[wu841756369/cannon-SukiSU-Nova](https://github.com/wu841756369/cannon-SukiSU-Nova)
 - SUSFS：[simonpunk/susfs4ksu](https://github.com/simonpunk/susfs4ksu)（v2.4.0）
 - KernelSU：[tiann/KernelSU](https://github.com/tiann/KernelSU)
+- NoMount：[maxsteeel/nomount](https://github.com/maxsteeel/nomount)（v2.4.1，内核源码 vendored）
 - Droidspaces：[ravindu644/Droidspaces-OSS](https://github.com/ravindu644/Droidspaces-OSS)、[Droidspaces/droidspaces-backports](https://github.com/Droidspaces/droidspaces-backports)
+- VINTF 配置隐藏相关：[cctv18/oppo_oplus_realme_sm8650](https://github.com/cctv18/oppo_oplus_realme_sm8650)
 - AnyKernel3：[osm0sis/AnyKernel3](https://github.com/osm0sis/AnyKernel3)

@@ -75,13 +75,16 @@ jobs:
           git -C kernel apply --check ../patches/cannon-4.14.186-susfs-bakasu.patch
           git -C kernel apply ../patches/cannon-4.14.186-susfs-bakasu.patch
 
+      - name: Integrate NoMount (built-in)
+        run: bash scripts/integrate_nomount.sh kernel
+
       - name: Configure kernel
         run: |
           cd kernel
           make O=out ARCH=arm64 cannon_user_defconfig
           cat ../configs/cannon-susfs.fragment >> out/.config
           make O=out ARCH=arm64 olddefconfig
-          grep -E '^CONFIG_(KSU|KSU_SUSFS|THREAD_INFO_IN_TASK|LTO_NONE|DEBUG_FS)=' out/.config || true
+          grep -E '^CONFIG_(KSU|KSU_SUSFS|NOMOUNT|THREAD_INFO_IN_TASK|LTO_NONE|DEBUG_FS)=' out/.config || true
 
       - name: Cache ccache
         uses: actions/cache@v4
