@@ -220,6 +220,19 @@ jobs:
           wc -l ksu_susfs_symbols.txt
           head -20 ksu_susfs_symbols.txt
 
+      - name: Report symbol-hide collisions
+        if: env.ENABLE_BAKASU_SUSFS == 'true'
+        run: |
+          python3 scripts/report_symbol_collisions.py kernel symbol_collision_report.txt
+          head -80 symbol_collision_report.txt
+
+      - name: Upload symbol collision report
+        if: env.ENABLE_BAKASU_SUSFS == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: symbol-collision-report
+          path: symbol_collision_report.txt
+
       - name: Upload symbol list
         uses: actions/upload-artifact@v4
         with:
