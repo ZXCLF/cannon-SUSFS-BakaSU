@@ -148,7 +148,7 @@ cp "$HOME/cannon-kernel/kernel/out/arch/arm64/boot/Image.gz" AnyKernel3/Image.gz
 - fw_sample.i：[xiaomi-mt6853-devs/android_kernel_xiaomi_cannon](https://github.com/xiaomi-mt6853-devs/android_kernel_xiaomi_cannon)
 - BakaSU：[Baka-SU/BakaSU](https://github.com/Baka-SU/BakaSU)
 - 本仓库上游：[wu841756369/cannon-SukiSU-Nova](https://github.com/wu841756369/cannon-SukiSU-Nova)
-- SUSFS：[simonpunk/susfs4ksu](https://github.com/simonpunk/susfs4ksu)（v2.4.0）
+- SUSFS：[simonpunk/susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu)（v2.4.0）
 - KernelSU：[tiann/KernelSU](https://github.com/tiann/KernelSU)
 - NoMount：[maxsteeel/nomount](https://github.com/maxsteeel/nomount)（v2.4.1，内核源码 vendored）
 - Droidspaces：[ravindu644/Droidspaces-OSS](https://github.com/ravindu644/Droidspaces-OSS)、[Droidspaces/droidspaces-backports](https://github.com/Droidspaces/droidspaces-backports)
