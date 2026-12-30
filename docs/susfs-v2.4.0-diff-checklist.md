@@ -36,7 +36,7 @@
 | SPOOF_UNAME | `kernel/sys.c`、`kernel/utsname_sysctl.c`、`fs/proc/version.c` | ✅ 完整 |
 | SPOOF_CMDLINE_OR_BOOTCONFIG | `fs/proc/cmdline.c`（4.14 无 bootconfig） | ✅ 完整 |
 | PRIORITY_UID_FILTER | `block/ioprio.c`、`kernel/sys.c` | ✅ 完整 |
-| HIDE_KSU_SUSFS_SYMBOLS | `scripts/kallsyms.c`、`scripts/link-vmlinux.sh` | ✅ 完整（618 个符号） |
+| HIDE_KSU_SUSFS_SYMBOLS | `scripts/kallsyms.c`、`scripts/link-vmlinux.sh` | ✅ 完整（610 个符号；已剔除 8 个重名通用 static） |
 | ENABLE_LOG | `fs/susfs.c` | ✅ 已开启 |
 
 ## 3. 4.14 适配差异
@@ -58,7 +58,7 @@
 - [x] P1 `task_mmu.c` 真机回归（用户确认功能正常）
 - [x] P1 SUS_MOUNT 回归（用户确认功能正常）
 - [x] P2（不做）SELinux 手动钩子：BakaSU 4.14 默认走 `selinux_hide_auto.c`
-- [ ] P2 隐藏符号表：当前 618 个名称包含 BakaSU 目标文件里的通用 static 符号，后续可过滤为仅 `ksu_`/`susfs_` 前缀
+- [x] P2 隐藏符号表：通过 `symbol-collision-report` 对比 vmlinux 与 BakaSU/SUSFS 对象，已剔除 8 个会误隐藏内核其他对象的通用 static 名称；保留 `ksu_`/`susfs_` 等有效隐藏项
 - [x] P3 文档与发布收尾（README、release-v12、AnyKernel3 工作流已更新）
 
 ## 5. 配置与构建决策

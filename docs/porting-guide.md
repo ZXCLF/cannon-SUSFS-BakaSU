@@ -101,9 +101,11 @@
   `susfs_show_*` 等函数。
 - 过滤 weak 符号（如 `path_mount`、`path_umount`、`__flush_icache_range` 等），
   避免误隐藏内核自身符号。
-- 启用 `CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y`。当前列表约 618 个符号；
-  其中包含 BakaSU 目标文件里的通用 static 符号，后续可继续收窄到仅
-  `ksu_` / `susfs_` 前缀。
+- 启用 `CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y`。当前列表 610 个符号。
+  BakaSU 目标文件里的通用 static 符号（如 `count`、`g` 等）会与内核其他对象
+  重名；CI 用 `scripts/report_symbol_collisions.py` 对比最终 `vmlinux` 与
+  `kernelsu.o`/`susfs.o`，已剔除 8 个确实碰撞的名称。以后更新 BakaSU 时，
+  先看 `symbol-collision-report` artifact，再决定是否增删列表。
 - `CONFIG_KSU_SUSFS_ENABLE_LOG=y` 开启日志支持；运行时用
   `ksu_susfs enable_log 0|1` 开关。
 
@@ -255,7 +257,7 @@ cp kernel/out/arch/arm64/boot/Image.gz AnyKernel3/Image.gz
 | SUSFS 4.14 API 差异 | `vma_lookup`、`mas_find`、`VMA_PAD_START` 等不存在 | 用 `find_vma`、`down_read`、`vma->vm_end` 等 4.14 API |
 | fdinfo 编译错误 | `orig_flow:` 标签后声明变量 | 标签后加空语句 `;` |
 | 隐藏符号漏项 | `/proc/kallsyms` 仍有 `susfs_show_*` | 从 `vmlinux` 也提取，更新 `kallsyms.c` |
-| 隐藏符号过多 | 通用 static 符号被误隐藏 | 过滤 weak 符号，后续收窄前缀 |
+| 隐藏符号过多 | 通用 static 符号被误隐藏 | 对比 vmlinux 与 BakaSU/SUSFS 对象的符号计数，剔除真实碰撞项（`scripts/report_symbol_collisions.py`） |
 | modversions | 原厂模块报 `disagrees about version of symbol` | 检查 `struct kstat` 改动涉及的 5 个符号；实测模块是否引用 |
 | VINTF 提示 | “您的设备内部出现了问题” | 隐藏 `SYSVIPC`、`IP6_NF_NAT` 的内嵌配置显示 |
 | systemd 258+/263 | 容器启动失败 | 应用 backports 4.14 系列；确认 `pidfd_open`、`SO_BINDTOIFINDEX`、`STATX_MNT_ID` 等 |

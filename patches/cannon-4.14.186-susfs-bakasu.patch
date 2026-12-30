@@ -15330,7 +15330,7 @@ index 7edfcf5e6..e729c9c3a 100644
  
  	sock->ops = answer->ops;
 diff --git a/scripts/kallsyms.c b/scripts/kallsyms.c
-index b43531899..329de45eb 100644
+index b435318..2af3218 100644
 --- a/scripts/kallsyms.c
 +++ b/scripts/kallsyms.c
 @@ -72,11 +72,13 @@ unsigned char best_table[256][2];
@@ -15348,7 +15348,7 @@ index b43531899..329de45eb 100644
  	exit(1);
  }
  
-@@ -202,6 +204,633 @@ static int symbol_in_range(struct sym_entry *s, struct addr_range *ranges,
+@@ -202,6 +204,625 @@ static int symbol_in_range(struct sym_entry *s, struct addr_range *ranges,
  
  static int symbol_valid(struct sym_entry *s)
  {
@@ -15393,7 +15393,6 @@ index b43531899..329de45eb 100644
 +		"allow_shell",
 +		"allowed_for_su",
 +		"always_allow",
-+		"anon_inode_mnt",
 +		"anon_ksu_fops",
 +		"anon_ksu_ioctl",
 +		"anon_ksu_release",
@@ -15412,9 +15411,7 @@ index b43531899..329de45eb 100644
 +		"check_argv",
 +		"check_block",
 +		"context_struct_compute_av_fn",
-+		"context_write",
 +		"copy_config_to_buf",
-+		"count",
 +		"default_non_root_profile",
 +		"default_root_profile",
 +		"detect_conflict_thread",
@@ -15475,11 +15472,9 @@ index b43531899..329de45eb 100644
 +		"forced_pending",
 +		"forced_values",
 +		"fsnotify_ops",
-+		"g",
 +		"g_watch",
 +		"get_avtab_node",
 +		"get_pkg_from_apk_path",
-+		"get_user_arg_ptr",
 +		"getenforce",
 +		"handle_sepolicy",
 +		"has_v1_signature_file",
@@ -15821,7 +15816,6 @@ index b43531899..329de45eb 100644
 +		"policy_generation",
 +		"policy_wait",
 +		"priority_uid_filter_bitmap",
-+		"ptrace_parent_sid",
 +		"read_iter_proxy",
 +		"read_proxy",
 +		"require_load_policy_perm",
@@ -15863,8 +15857,6 @@ index b43531899..329de45eb 100644
 +		"shell_su_adb_only_feature_get",
 +		"shell_su_adb_only_feature_set",
 +		"shell_su_adb_only_handler",
-+		"static_key_disable.__warned",
-+		"static_key_enable.__warned",
 +		"su_compat_feature_get",
 +		"su_compat_feature_set",
 +		"su_compat_handler",
@@ -15982,7 +15974,7 @@ index b43531899..329de45eb 100644
  	/* Symbols which vary between passes.  Passes 1 and 2 must have
  	 * identical symbol lists.  The kallsyms_* symbols below are only added
  	 * after pass 1, they would be included in pass 2 when --all-symbols is
-@@ -262,6 +891,14 @@ static int symbol_valid(struct sym_entry *s)
+@@ -262,6 +883,14 @@ static int symbol_valid(struct sym_entry *s)
  			return 0;
  	}
  
@@ -15997,7 +15989,7 @@ index b43531899..329de45eb 100644
  	/* Exclude symbols which vary between passes. */
  	for (i = 0; special_symbols[i]; i++)
  		if (strcmp(sym_name, special_symbols[i]) == 0)
-@@ -771,6 +1408,8 @@ int main(int argc, char **argv)
+@@ -771,6 +1400,8 @@ int main(int argc, char **argv)
  		for (i = 1; i < argc; i++) {
  			if(strcmp(argv[i], "--all-symbols") == 0)
  				all_symbols = 1;

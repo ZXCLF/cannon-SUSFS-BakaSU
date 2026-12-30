@@ -34,6 +34,7 @@
 - `cannon-bakasu-AnyKernel3.zip` — AnyKernel3 刷机包，推荐
 - `cannon-bakasu-Image.gz` — 内核镜像
 - `ksu-susfs-symbols` — 隐藏符号列表
+- `symbol-collision-report` — 隐藏名单与内核其他对象的符号重名检查报告
 
 > 上传时使用 `archive: false`，工件名即文件名 `cannon-bakasu-AnyKernel3.zip`。具体构建的 SHA-256 见对应 Actions 运行页面。
 
@@ -106,6 +107,7 @@ cannon-SukiSU-Nova/
     ├── setup_source.sh
     ├── integrate_nomount.sh        接入 NoMount（复制 fs/nomount + Makefile/Kconfig）
     ├── integrate_baseband_guard.sh 接入 Baseband-guard（旧式 LSM cred 扩展）
+    ├── report_symbol_collisions.py 生成隐藏符号重名报告（CI 用）
     ├── compose_config.sh           按功能开关组合配置片段
     └── build.sh
 ```
