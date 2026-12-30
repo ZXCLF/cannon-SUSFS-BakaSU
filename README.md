@@ -117,7 +117,7 @@ cannon-SukiSU-Nova/
 环境：Ubuntu 22.04 x86_64，约 20 GiB 磁盘、8 GiB 内存。
 
 ```bash
-git clone https://github.com/ZXCLF/cannon-SukiSU-Nova.git
+git clone https://github.com/ZXCLF/cannon-SUSFS-BakaSU.git
 cd cannon-SukiSU-Nova
 
 # 1) 工具链
