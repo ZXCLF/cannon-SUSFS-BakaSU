@@ -261,6 +261,7 @@ cp kernel/out/arch/arm64/boot/Image.gz AnyKernel3/Image.gz
 | systemd 258+/263 | 容器启动失败 | 应用 backports 4.14 系列；确认 `pidfd_open`、`SO_BINDTOIFINDEX`、`STATX_MNT_ID` 等 |
 | systemd stop 挂起 | login session / scope stop 超时 | `cgroup_events_show()` 输出 `frozen 0` |
 | 4.14 配置缺失 | `CONFIG_ANDROID_PARANOID_NETWORK` 等不存在 | 忽略不存在的符号，按 4.14 Kconfig 逐项核对 |
+| 旧式 LSM（4.14） | Baseband-guard 既没有 `DEFINE_LSM`，也没有可用的 `CONFIG_LSM` | 走上游 pre-5.1 路径：把 `bbg_cred` 嵌入 SELinux 的 `task_security_struct`，并在 `security/selinux/Makefile` 追加兼容宏 |
 | AnyKernel3 二次压缩 | zip 被包进 artifact zip | `upload-artifact@v7` + `archive: false` |
 | cgroup v2 限制 | CPU controller / freezer 不可用 | 使用 cgroup v1 |
 
@@ -272,8 +273,9 @@ cp kernel/out/arch/arm64/boot/Image.gz AnyKernel3/Image.gz
    `scripts/kallsyms.c` 隐藏符号。
 4. 加 Droidspaces 必选配置 → 补丁 02 → 可选配置 → backports（先 probe）。
 5. 按目标 ROM 的 VINTF 矩阵检查并隐藏冲突项。
-6. 配置 AnyKernel3（机型代号、`BLOCK`），用工作流或本地打包。
-7. 每一步都真机验证，尤其注意原厂 vendor 模块、开机、root、SUSFS 隐藏和 VINTF 提示。
+6. 接入 Baseband-guard：执行 `scripts/integrate_baseband_guard.sh`，确认 `CONFIG_BBG=y`；4.14 为旧式 LSM，必须按 pre-5.1 路径扩展 SELinux cred。
+7. 配置 AnyKernel3（机型代号、`BLOCK`），用工作流或本地打包。
+8. 每一步都真机验证，尤其注意原厂 vendor 模块、开机、root、SUSFS 隐藏和 VINTF 提示。
 
 ## 10. 验证清单
 
@@ -285,3 +287,4 @@ cp kernel/out/arch/arm64/boot/Image.gz AnyKernel3/Image.gz
 - [ ] `droidspaces check` 通过
 - [ ] 容器（含 systemd）可启动，网络、cgroup 限制符合预期
 - [ ] 原厂 WiFi / 蓝牙 / 相机 / TEE 等模块正常
+- [ ] Baseband-guard 写入拦截按预期生效，且 BakaSU 的 su 域未被误判导致日常操作失败

@@ -1,7 +1,7 @@
 # 红米 Note 9 5G (cannon) · BakaSU + SUSFS + Droidspaces
 
 红米 Note 9 5G（M2007J22C，代号 **cannon**，联发科天玑 800U / MT6853）Android 11 内核。
-基于小米开源 `cannon-r-oss`（Linux 4.14.186）改造，集成 **BakaSU**、**SUSFS v2.4.0**、**Droidspaces** 所需内核特性，并通过 **AnyKernel3** 打包。
+基于小米开源 `cannon-r-oss`（Linux 4.14.186）改造，集成 **BakaSU**、**SUSFS v2.4.0**、**Droidspaces** 所需内核特性与 **Baseband-guard**，并通过 **AnyKernel3** 打包。
 
 ## 支持的功能
 
@@ -9,6 +9,7 @@
 - **SUSFS v2.4.0** — SUS_PATH / SUS_MOUNT / SUS_KSTAT / SUS_MAP / SPOOF_UNAME / SPOOF_CMDLINE_OR_BOOTCONFIG / OPEN_REDIRECT / HIDE_KSU_SUSFS_SYMBOLS / PRIORITY_UID_FILTER；日志支持开启（`ksu_susfs enable_log 0|1`）
 - **NoMount v2.4.1（内置）** — VFS 路径重定向 / 文件注入 / 白名单（whiteout）/ opaque 目录，不产生挂载；内核侧 built-in（`CONFIG_NOMOUNT=y`），用户态直接使用 NoMount 官方 v2.4.1 模块 ZIP
 - **Droidspaces 非 GKI 支持** — 必选与可选内核配置、`droidspaces-backports` 4.14 系列（pidfd、SO_BINDTOIFINDEX、STATX_MNT_ID、faccessat2、close_range、nexthop 等）以及 cgroup `frozen 0` 修复
+- **Baseband-guard（LSM）** — 防止未受信任进程写入白名单之外的块设备（基带、NV、persist 等关键分区）；boot / recovery 默认放行，可通过 `CONFIG_BBG_BLOCK_BOOT` / `CONFIG_BBG_BLOCK_RECOVERY` 额外保护
 - **VINTF 兼容** — 内核内嵌配置中隐藏 `CONFIG_SYSVIPC` 和 `CONFIG_IP6_NF_NAT`（实际功能保留），通过 Android 9/10/11 兼容性矩阵检查
 - **原厂内核版本串** — `uname -r`、`/proc/version` 显示为 `4.14.186-g5ed75200a55e`
 - **兼容原厂闭源 vendor 模块** — 无线、蓝牙、相机、电池等原厂 `.ko` 可正常加载
@@ -64,6 +65,7 @@ adb shell su -c 'zcat /proc/config.gz | grep -E "SYSVIPC|IP6_NF_NAT"'
 | `droidspaces` | off / mandatory / mandatory+optional / mandatory+optional+backports | mandatory+optional+backports | Droidspaces 支持级别；非 off 级别都会应用必选的 cgroup prefix 补丁，最后一级额外应用 `droidspaces-backports` 与 cgroup `frozen 0` 修复 |
 | `nomount` | true / false | true | 是否内置 NoMount v2.4.1 |
 | `vintf` | true / false | true | 是否隐藏 `CONFIG_SYSVIPC` / `CONFIG_IP6_NF_NAT` 的内嵌配置 |
+| `baseband_guard` | true / false | true | 是否接入 Baseband-guard LSM（`CONFIG_BBG=y`） |
 
 push 到 `main` 触发时忽略这些输入，始终按默认值（全部启用）构建。
 
@@ -85,6 +87,7 @@ cannon-SukiSU-Nova/
 │   ├── cannon-base.fragment         基础内核配置
 │   ├── cannon-bakasu.fragment       BakaSU + SUSFS 配置
 │   ├── cannon-nomount.fragment      NoMount 配置
+│   ├── cannon-baseband-guard.fragment  Baseband-guard 配置
 │   ├── droidspaces-mandatory.fragment  Droidspaces 必选配置
 │   ├── droidspaces-optional.fragment   Droidspaces 可选配置
 │   ├── cannon-vintf.fragment        VINTF（IKCONFIG）配置
@@ -92,7 +95,8 @@ cannon-SukiSU-Nova/
 │   ├── anykernel.sh                AnyKernel3 配置（cannon）
 │   └── cannon_banner.txt           内核版本信息首行
 ├── third_party/
-│   └── nomount/                    NoMount v2.4.1 内核源码（Kconfig/Makefile/nomount.c/.h）
+│   ├── nomount/                    NoMount v2.4.1 内核源码（Kconfig/Makefile/nomount.c/.h）
+│   └── baseband-guard/             Baseband-guard 内核源码（LSM，vendored）
 ├── docs/
 │   ├── release-v12.md
 │   ├── susfs-v2.4.0-diff-checklist.md
@@ -101,6 +105,7 @@ cannon-SukiSU-Nova/
     ├── ensure_toolchain.sh
     ├── setup_source.sh
     ├── integrate_nomount.sh        接入 NoMount（复制 fs/nomount + Makefile/Kconfig）
+    ├── integrate_baseband_guard.sh 接入 Baseband-guard（旧式 LSM cred 扩展）
     ├── compose_config.sh           按功能开关组合配置片段
     └── build.sh
 ```
@@ -129,13 +134,15 @@ cp "$HOME/cannon-kernel/kernel/out/arch/arm64/boot/Image.gz" AnyKernel3/Image.gz
 (cd AnyKernel3 && zip -r9 ../cannon-bakasu-AnyKernel3.zip * -x .git README.md '*placeholder')
 ```
 
-工作流会自动完成：克隆内核 / BakaSU / AnyKernel3、按选项应用补丁、接入 NoMount、组合配置、编译、提取符号、打包 AnyKernel3 zip。
+工作流会自动完成：克隆内核 / BakaSU / AnyKernel3、按选项应用补丁、接入 NoMount 与 Baseband-guard、组合配置、编译、提取符号、打包 AnyKernel3 zip。
 
 ## 已知限制
 
 - 4.14 的 cgroup v2 没有 CPU controller 和 freezer，容器 CPU 限制需要走 cgroup v1
 - VINTF 隐藏只改内嵌配置（`/proc/config.gz` 显示 `n`），实际功能保留；换其他 ROM 时需按该 ROM 的兼容性矩阵重新检查
 - 原厂 vendor 模块若引用了因结构变化而 CRC 改变的符号可能无法加载；当前设备已验证 WiFi/蓝牙/相机/TEE 正常
+- Baseband-guard 通过 LSM 钩子和 SELinux cred 域判断阻止写入；`su` / `magisk` / `ksu` 域会被标记为不受信任。CI 只验证编译，实际拦截效果和与 BakaSU 的域兼容性需真机验证
+- 默认 `CONFIG_BBG_BLOCK_BOOT` / `CONFIG_BBG_BLOCK_RECOVERY` 未开启，因此仍允许在 Android 内写 boot / recovery；需要额外保护时再开启对应配置
 
 ## 移植参考
 
@@ -151,6 +158,7 @@ cp "$HOME/cannon-kernel/kernel/out/arch/arm64/boot/Image.gz" AnyKernel3/Image.gz
 - SUSFS：[simonpunk/susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu)（v2.4.0）
 - KernelSU：[tiann/KernelSU](https://github.com/tiann/KernelSU)
 - NoMount：[maxsteeel/nomount](https://github.com/maxsteeel/nomount)（v2.4.1，内核源码 vendored）
+- Baseband-guard：[vc-teahouse/Baseband-guard](https://github.com/vc-teahouse/Baseband-guard)（内核源码 vendored，commit `48d9fde`）
 - Droidspaces：[ravindu644/Droidspaces-OSS](https://github.com/ravindu644/Droidspaces-OSS)、[Droidspaces/droidspaces-backports](https://github.com/Droidspaces/droidspaces-backports)
 - VINTF 配置隐藏相关：[cctv18/oppo_oplus_realme_sm8650](https://github.com/cctv18/oppo_oplus_realme_sm8650)
 - AnyKernel3：[osm0sis/AnyKernel3](https://github.com/osm0sis/AnyKernel3)

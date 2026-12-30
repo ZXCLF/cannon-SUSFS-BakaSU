@@ -24,6 +24,10 @@ on:
         description: "启用 VINTF 配置隐藏"
         type: boolean
         default: true
+      baseband_guard:
+        description: "启用 Baseband-guard（LSM 防关键分区写入）"
+        type: boolean
+        default: true
   push:
     branches:
       - main
@@ -53,6 +57,7 @@ jobs:
       DROIDSPACES: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.droidspaces || 'mandatory+optional+backports' }}
       ENABLE_NOMOUNT: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.nomount || 'true' }}
       ENABLE_VINTF: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.vintf || 'true' }}
+      ENABLE_BASEBAND_GUARD: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.baseband_guard || 'true' }}
 
     steps:
       - name: Checkout repository
@@ -109,6 +114,14 @@ jobs:
             sed -i '/source "drivers\/kernelsu\/Kconfig"/d' kernel/drivers/Kconfig
           fi
 
+      - name: Integrate Baseband-guard (LSM)
+        run: |
+          if [ "$ENABLE_BASEBAND_GUARD" = "true" ]; then
+            bash scripts/integrate_baseband_guard.sh kernel
+          else
+            echo "Baseband-guard disabled"
+          fi
+
       - name: Apply Droidspaces mandatory patch
         run: |
           if [ "$DROIDSPACES" != "off" ]; then
@@ -152,10 +165,11 @@ jobs:
           if [ "$ENABLE_BAKASU_SUSFS" = "true" ]; then opts+=(--bakasu); else opts+=(--no-bakasu); fi
           if [ "$ENABLE_NOMOUNT" = "true" ]; then opts+=(--nomount); else opts+=(--no-nomount); fi
           if [ "$ENABLE_VINTF" = "true" ]; then opts+=(--vintf); else opts+=(--no-vintf); fi
+          if [ "$ENABLE_BASEBAND_GUARD" = "true" ]; then opts+=(--baseband-guard); else opts+=(--no-baseband-guard); fi
           bash ../scripts/compose_config.sh "${opts[@]}" >> out/.config
           make O=out ARCH=arm64 olddefconfig
-          echo "Build options: BakaSU+SUSFS=$ENABLE_BAKASU_SUSFS Droidspaces=$DROIDSPACES NoMount=$ENABLE_NOMOUNT VINTF=$ENABLE_VINTF"
-          grep -E '^CONFIG_(KSU|KSU_SUSFS|NOMOUNT|THREAD_INFO_IN_TASK|LTO_NONE|DEBUG_FS)=' out/.config || true
+          echo "Build options: BakaSU+SUSFS=$ENABLE_BAKASU_SUSFS Droidspaces=$DROIDSPACES NoMount=$ENABLE_NOMOUNT VINTF=$ENABLE_VINTF BasebandGuard=$ENABLE_BASEBAND_GUARD"
+          grep -E '^CONFIG_(KSU|KSU_SUSFS|NOMOUNT|BBG|THREAD_INFO_IN_TASK|LTO_NONE|DEBUG_FS)=' out/.config || true
 
       - name: Cache ccache
         uses: actions/cache@v4

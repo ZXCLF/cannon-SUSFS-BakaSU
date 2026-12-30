@@ -1,0 +1,2 @@
+# Baseband-guard LSM（防基带/关键分区写入；boot/recovery 默认不在保护范围）
+CONFIG_BBG=y

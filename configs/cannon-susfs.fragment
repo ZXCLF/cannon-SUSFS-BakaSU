@@ -1,4 +1,4 @@
-# 全量配置（BakaSU+SUSFS + Droidspaces 必要/可选/backports + NoMount + VINTF）
+# 全量配置（BakaSU+SUSFS + Droidspaces 必要/可选/backports + NoMount + VINTF + Baseband-guard）
 # 由 scripts/compose_config.sh --all 生成；CI 默认与 scripts/setup_source.sh 使用此文件
 
 # 红米 Note 9 5G (cannon) 基础内核配置片段
@@ -74,3 +74,5 @@ CONFIG_NOMOUNT=y
 # VINTF 配置隐藏依赖内核内嵌配置（/proc/config.gz）
 CONFIG_IKCONFIG=y
 CONFIG_IKCONFIG_PROC=y
+# Baseband-guard LSM（防基带/关键分区写入；boot/recovery 默认不在保护范围）
+CONFIG_BBG=y

@@ -62,7 +62,10 @@ fi
 # 5) 接入 NoMount（built-in：fs/nomount + fs/Makefile + fs/Kconfig）
 bash "$REPO/scripts/integrate_nomount.sh" "$WORKDIR/kernel"
 
-# 6) 配置: cannon_user_defconfig + 配置片段 -> olddefconfig
+# 6) 接入 Baseband-guard（旧式 LSM：复制源码 + SELinux cred 结构/兼容宏）
+bash "$REPO/scripts/integrate_baseband_guard.sh" "$WORKDIR/kernel"
+
+# 7) 配置: cannon_user_defconfig + 配置片段 -> olddefconfig
 cd kernel
 make O=out ARCH=arm64 cannon_user_defconfig
 cat "$FRAGMENT" >> out/.config
